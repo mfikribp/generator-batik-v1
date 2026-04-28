@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Batik Fractal Generator – Julia Set</title>
+  <meta name="description" content="Generator pola batik digital berbasis fraktal Julia Set dengan kontrol interaktif dan fitur unduh gambar PNG." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #07080f;
+      --surface:     rgba(255,255,255,0.04);
+      --surface-hi:  rgba(255,255,255,0.08);
+      --border:      rgba(255,255,255,0.10);
+      --border-hi:   rgba(255,255,255,0.22);
+      --text:        #e8e6f0;
+      --text-muted:  #7a7990;
+      --accent:      #c9924a;       /* batik gold */
+      --accent2:     #7c3aed;       /* indigo */
+      --accent3:     #e11d48;       /* terracotta */
+      --success:     #10b981;
+      --radius:      14px;
+      --radius-sm:   8px;
+      --shadow:      0 8px 40px rgba(0,0,0,0.6);
+      --transition:  0.22s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background gradient */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 10% 20%, rgba(124,58,237,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 70% 50% at 90% 80%, rgba(201,146,74,0.14) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 60% at 50% 50%, rgba(225,29,72,0.08) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+      animation: bgPulse 12s ease-in-out infinite alternate;
+    }
+
+    @keyframes bgPulse {
+      0%  { opacity: 1; }
+      100%{ opacity: 0.65; }
+    }
+
+    /* =========================================================
+       LAYOUT
+    ========================================================= */
+    .app {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 100vh;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* =========================================================
+       HEADER
+    ========================================================= */
+    header {
+      padding: 32px 0 24px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 36px;
+    }
+
+    .logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+
+    .logo-icon {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 4px 20px rgba(124,58,237,0.4);
+      animation: logoFloat 4s ease-in-out infinite;
+    }
+
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-4px); }
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffffff 0%, var(--accent) 50%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 6px;
+      font-weight: 300;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(201,146,74,0.15);
+      border: 1px solid rgba(201,146,74,0.3);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 99px;
+      margin-top: 10px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* =========================================================
+       MAIN GRID
+    ========================================================= */
+    main {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* =========================================================
+       PANEL / CARD
+    ========================================================= */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: border-color var(--transition);
+    }
+    .panel:hover { border-color: var(--border-hi); }
+
+    .panel-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-title::before {
+      content: '';
+      width: 3px;
+      height: 14px;
+      background: linear-gradient(to bottom, var(--accent), var(--accent2));
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* =========================================================
+       CONTROLS
+    ========================================================= */
+    .controls { display: flex; flex-direction: column; gap: 8px; }
+
+    /* Section divider */
+    .section-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 16px 0 8px;
+    }
+
+    /* Slider group */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .slider-value {
+      font-family: 'Inter', monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(201,146,74,0.12);
+      padding: 2px 8px;
+      border-radius: 4px;
+      min-width: 56px;
+      text-align: center;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--border-hi);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 0 8px rgba(201,146,74,0.6);
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition);
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.25);
+      box-shadow: 0 0 14px rgba(201,146,74,0.9);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border: none;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      cursor: pointer;
+    }
+
+    /* Toggle row */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+    }
+    .toggle-switch input { display: none; }
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border-hi);
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background var(--transition);
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      top: 3px; left: 3px;
+      transition: transform var(--transition);
+    }
+    .toggle-switch input:checked + .toggle-slider {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+    }
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(18px);
+    }
+
+    /* Select */
+    .styled-select {
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.82rem;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      width: 100%;
+      cursor: pointer;
+      outline: none;
+      transition: border-color var(--transition);
+    }
+    .styled-select:hover, .styled-select:focus { border-color: var(--accent); }
+    .styled-select option { background: #1a1a2e; }
+
+    /* Buttons */
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 16px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.06);
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+    .btn:hover::after { opacity: 1; }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent2), var(--accent3));
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(124,58,237,0.35);
+    }
+    .btn-primary:hover { box-shadow: 0 6px 28px rgba(124,58,237,0.55); }
+
+    .btn-secondary {
+      background: rgba(201,146,74,0.15);
+      color: var(--accent);
+      border: 1px solid rgba(201,146,74,0.3);
+    }
+    .btn-secondary:hover {
+      background: rgba(201,146,74,0.25);
+      border-color: var(--accent);
+    }
+
+    .btn-download {
+      background: linear-gradient(135deg, #065f46, #047857);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(16,185,129,0.25);
+      grid-column: span 2;
+    }
+    .btn-download:hover { box-shadow: 0 6px 28px rgba(16,185,129,0.45); }
+    .btn-download:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Preset pills */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .preset-btn {
+      padding: 8px 10px;
+      background: var(--surface-hi);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: left;
+      line-height: 1.4;
+    }
+    .preset-btn:hover {
+      border-color: var(--accent);
+      background: rgba(201,146,74,0.1);
+      color: var(--accent);
+    }
+    .preset-btn .preset-name { font-weight: 600; display: block; }
+    .preset-btn .preset-vals { color: var(--text-muted); font-size: 0.7rem; }
+
+    /* =========================================================
+       CANVAS / PREVIEW AREA
+    ========================================================= */
+    .preview-panel {
+      position: sticky;
+      top: 24px;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      padding-top: 100%; /* 1:1 ratio */
+      border-radius: var(--radius);
+      overflow: hidden;
+      background:
+        repeating-conic-gradient(rgba(255,255,255,0.03) 0% 25%, transparent 0% 50%)
+        0 0 / 20px 20px;
+      border: 1px solid var(--border);
+    }
+
+    #fractal-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: opacity 0.4s ease;
+      border-radius: var(--radius);
+    }
+
+    /* Loading overlay */
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7,8,15,0.82);
+      border-radius: var(--radius);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 10;
+    }
+    .loading-overlay.active { opacity: 1; pointer-events: auto; }
+
+    .spinner {
+      width: 56px;
+      height: 56px;
+      border: 3px solid rgba(255,255,255,0.08);
+      border-top-color: var(--accent);
+      border-right-color: var(--accent2);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+      margin-bottom: 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Error card */
+    .error-card {
+      display: none;
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      background: rgba(225,29,72,0.15);
+      border: 1px solid rgba(225,29,72,0.35);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: 0.82rem;
+      color: #fca5a5;
+      z-index: 20;
+    }
+    .error-card.show { display: flex; align-items: center; gap: 8px; }
+
+    /* Placeholder text */
+    .placeholder-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .placeholder-hint svg { opacity: 0.15; margin-bottom: 12px; }
+    .placeholder-hint p { color: var(--text-muted); font-size: 0.88rem; text-align: center; }
+
+    /* Status bar */
+    .status-bar {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      margin-right: 7px;
+      display: inline-block;
+      transition: background 0.3s;
+    }
+    .status-dot.ok    { background: var(--success); box-shadow: 0 0 6px var(--success); }
+    .status-dot.error { background: var(--accent3); box-shadow: 0 0 6px var(--accent3); }
+    .status-dot.busy  { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: blink 0.8s ease infinite alternate; }
+    @keyframes blink { to { opacity: 0.3; } }
+
+    /* =========================================================
+       FOOTER
+    ========================================================= */
+    footer {
+      text-align: center;
+      padding: 28px 0 24px;
+      margin-top: 40px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      line-height: 1.7;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-row">
+      <div class="logo-icon">🪷</div>
+      <h1>Batik Fractal Generator</h1>
+    </div>
+    <p class="subtitle">Pola batik digital berbasis algoritma Julia Set</p>
+    <span class="badge">✦ Kalkulus Lanjut Project • Kelompok 8</span>
+  </header>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- LEFT: CONTROL PANEL -->
+    <aside>
+      <div class="panel controls">
+
+        <!-- PARAMETER JULIA SET -->
+        <div class="panel-title">Parameter Julia Set</div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Real(c)</span>
+            <span class="slider-value" id="val-real">-0.70</span>
+          </div>
+          <input type="range" id="sl-real" min="-1" max="1" step="0.001" value="-0.7"
+                 aria-label="Nilai real dari konstanta c" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Imag(c)</span>
+            <span class="slider-value" id="val-imag">0.270</span>
+          </div>
+          <input type="range" id="sl-imag" min="-1" max="1" step="0.001" value="0.27015"
+                 aria-label="Nilai imajiner dari konstanta c" />
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Iterasi Maks</span>
+            <span class="slider-value" id="val-iter">300</span>
+          </div>
+          <input type="range" id="sl-iter" min="50" max="500" step="10" value="300"
+                 aria-label="Jumlah iterasi maksimum" />
+        </div>
+
+        <!-- COLOR PALETTE -->
+        <div class="section-sep"></div>
+        <div class="panel-title">Palet Warna</div>
+
+        <div class="slider-group">
+          <select class="styled-select" id="sel-palette" aria-label="Pilih palet warna">
+            <option value="batik">🪷 Batik Klasik</option>
+            <option value="warm">🔥 Hangat (Sunset)</option>
+            <option value="cool">❄️ Sejuk (Ocean)</option>
+            <option value="vibrant">✨ Vibrant (Neon)</option>
+            <option value="pastel">🌸 Pastel (Lembut)</option>
+            <option value="monochrome">⚫ Monokrom (B&W)</option>
+          </select>
+        </div>
+
+        <!-- UKURAN OUTPUT -->
+        <div class="section-sep"></div>
+        <div class="panel-title">Ukuran Output</div>
+
+        <div class="slider-group">
+          <div class="slider-label">
+            <span>Resolusi</span>
+            <span class="slider-value" id="val-res">600px</span>
+          </div>
+          <input type="range" id="sl-res" min="200" max="1200" step="100" value="600"
+                 aria-label="Resolusi gambar output" />
+        </div>
+
+        <!-- TRANSFORMASI -->
+        <div class="section-sep"></div>
+        <div class="panel-title">Transformasi Batik</div>
+
+        <div class="toggle-row">
+          <span>Mirror Horizontal</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="cb-mirror" aria-label="Mirror horizontal" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="slider-group" style="margin-top:10px">
+          <div class="slider-label"><span>Rotasi</span></div>
+          <select class="styled-select" id="sel-rotate" aria-label="Pilih sudut rotasi">
+            <option value="0">0° (tanpa rotasi)</option>
+            <option value="90">90°</option>
+            <option value="180">180°</option>
+            <option value="270">270°</option>
+          </select>
+        </div>
+
+        <!-- TOMBOL AKSI -->
+        <div class="section-sep"></div>
+        <div class="toggle-row">
+          <span>Live Preview</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="cb-live" checked aria-label="Toggle live preview" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btn-generate" aria-label="Generate pola batik">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Generate
+          </button>
+          <button class="btn btn-secondary" id="btn-preview" aria-label="Preview cepat resolusi rendah">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/></svg>
+            Preview
+          </button>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-download" id="btn-download-png" disabled aria-label="Unduh gambar PNG">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            PNG
+          </button>
+          <button class="btn btn-download" id="btn-download-jpg" disabled aria-label="Unduh gambar JPEG">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            JPG
+          </button>
+        </div>
+
+      </div>
+
+      <!-- PRESET PANEL -->
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-title">Preset Pola Batik</div>
+        <div class="preset-grid" id="preset-grid">
+          <!-- Presets will be injected by JS -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT: PREVIEW PANEL -->
+    <section class="preview-panel">
+      <div class="panel">
+        <div class="panel-title">Hasil Fraktal</div>
+
+        <div class="canvas-wrapper" id="canvas-wrapper">
+          <!-- Placeholder -->
+          <div class="placeholder-hint" id="placeholder">
+            <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.2"><circle cx="12" cy="12" r="10"/><path d="M8 12a4 4 0 018 0"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/></svg>
+            <p>Tekan <strong>Generate</strong> atau<br/>pilih preset untuk memulai</p>
+          </div>
+
+          <img id="fractal-img" src="" alt="Hasil pola batik fraktal Julia Set" style="display:none;" />
+
+          <!-- Loading overlay -->
+          <div class="loading-overlay" id="loading-overlay">
+            <div class="spinner"></div>
+            <div class="loading-text" id="loading-text">Memproses fraktal…</div>
+          </div>
+
+          <!-- Error card -->
+          <div class="error-card" id="error-card">
+            <span>⚠️</span>
+            <span id="error-msg">Gagal terhubung ke server.</span>
+          </div>
+        </div>
+
+        <!-- Status bar -->
+        <div class="status-bar">
+          <div style="display:flex;align-items:center">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="status-text">Ready – Live Preview: ON</span>
+          </div>
+          <div style="display:flex;gap:12px;font-size:0.75rem">
+            <span id="render-time"></span>
+            <span id="coord-info" style="color:var(--accent)"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>🪷 Batik Fractal Generator &nbsp;·&nbsp; Julia Set Z = Z² + c &nbsp;·&nbsp; Backend: Go + Goroutines &nbsp;·&nbsp; Frontend: Vanilla JS</p>
+    <p style="margin-top:4px">Kalkulus Lanjut — Semester 2 &nbsp;·&nbsp; <a href="/health" target="_blank">API Health Check</a></p>
+  </footer>
+
+</div>
+
+<!-- =========================================================
+     JAVASCRIPT
+========================================================= -->
+<script>
+  'use strict';
+
+  /* ── PRESETS ─────────────────────────────────────────── */
+  const PRESETS = [
+    { name: 'Batik Kawung',   emoji: '🌸', r: -0.70,   i:  0.27015, iter: 300 },
+    { name: 'Batik Parang',   emoji: '⚡', r: -0.835,  i: -0.2321,  iter: 350 },
+    { name: 'Batik Mega',     emoji: '☁️', r:  0.285,  i:  0.01,    iter: 280 },
+    { name: 'Batik Sidomulyo',emoji: '🌿', r: -0.4,    i:  0.6,     iter: 300 },
+    { name: 'Batik Truntum',  emoji: '✨', r:  0.0,    i:  0.8,     iter: 250 },
+    { name: 'Batik Ceplok',   emoji: '🎑', r:  0.37,   i:  0.1,     iter: 400 },
+    { name: 'Salju Fraktal',  emoji: '❄️', r: -0.12,  i: -0.77,    iter: 300 },
+    { name: 'Api Selar',      emoji: '🔥', r:  0.0,   i:  0.65,    iter: 200 },
+  ];
+
+  /* ── DOM REFS ─────────────────────────────────────────── */
+  const slReal    = document.getElementById('sl-real');
+  const slImag    = document.getElementById('sl-imag');
+  const slIter    = document.getElementById('sl-iter');
+  const slRes     = document.getElementById('sl-res');
+  const cbMirror  = document.getElementById('cb-mirror');
+  const cbLive    = document.getElementById('cb-live');
+  const selRotate = document.getElementById('sel-rotate');
+  const selPalette = document.getElementById('sel-palette');
+
+  const valReal   = document.getElementById('val-real');
+  const valImag   = document.getElementById('val-imag');
+  const valIter   = document.getElementById('val-iter');
+  const valRes    = document.getElementById('val-res');
+
+  const btnGenerate = document.getElementById('btn-generate');
+  const btnPreview  = document.getElementById('btn-preview');
+  const btnDownloadPng = document.getElementById('btn-download-png');
+  const btnDownloadJpg = document.getElementById('btn-download-jpg');
+
+  const fractalImg     = document.getElementById('fractal-img');
+  const loadingOverlay = document.getElementById('loading-overlay');
+  const loadingText    = document.getElementById('loading-text');
+  const errorCard      = document.getElementById('error-card');
+  const errorMsg       = document.getElementById('error-msg');
+  const placeholder    = document.getElementById('placeholder');
+  const statusDot      = document.getElementById('status-dot');
+  const statusText     = document.getElementById('status-text');
+  const renderTime     = document.getElementById('render-time');
+  const coordInfo      = document.getElementById('coord-info');
+  const presetGrid     = document.getElementById('preset-grid');
+
+  /* ── STATE ─────────────────────────────────────────────── */
+  let currentBlobUrl = null;
+  let isLoading      = false;
+  let abortCtrl      = null;
+  let livePreviewTimer = null;
+
+  /* ── SLIDER DISPLAY ─────────────────────────────────────── */
+  function updateDisplays() {
+    valReal.textContent = parseFloat(slReal.value).toFixed(3);
+    valImag.textContent = parseFloat(slImag.value).toFixed(3);
+    valIter.textContent = slIter.value;
+    valRes.textContent  = slRes.value + 'px';
+    updateCoordInfo();
+  }
+
+  function updateCoordInfo() {
+    const r = parseFloat(slReal.value).toFixed(3);
+    const i = parseFloat(slImag.value).toFixed(3);
+    const palette = selPalette.value;
+    coordInfo.textContent = `c = ${r}${i >= 0 ? '+' : ''}${i}i • ${palette}`;
+  }
+
+  slReal.addEventListener('input', () => {
+    updateDisplays();
+    triggerLivePreview();
+  });
+  slImag.addEventListener('input', () => {
+    updateDisplays();
+    triggerLivePreview();
+  });
+  slIter.addEventListener('input', () => {
+    updateDisplays();
+    triggerLivePreview();
+  });
+  slRes.addEventListener('input',  updateDisplays);
+  selPalette.addEventListener('change', triggerLivePreview);
+
+  updateDisplays(); // init
+
+  /* ── LIVE PREVIEW DEBOUNCE ───────────────────────────────── */
+  function triggerLivePreview() {
+    if (!cbLive.checked || isLoading) return;
+    
+    clearTimeout(livePreviewTimer);
+    livePreviewTimer = setTimeout(() => {
+      generate({ lowRes: true });
+    }, 500); // 500ms debounce
+  }
+
+  /* ── STATUS HELPERS ──────────────────────────────────────── */
+  function setStatus(type, text, timeText = '') {
+    statusDot.className = 'status-dot ' + type;
+    statusText.textContent = text;
+    renderTime.textContent = timeText;
+  }
+
+  /* ── LOADING HELPERS ─────────────────────────────────────── */
+  function showLoading(text = 'Memproses fraktal…') {
+    loadingText.textContent = text;
+    loadingOverlay.classList.add('active');
+    errorCard.classList.remove('show');
+    isLoading = true;
+    btnGenerate.disabled = true;
+    btnGenerate.innerHTML = `<svg class="spin-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="animation:spin 0.8s linear infinite"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" opacity=".2"/><path d="M3 12a9 9 0 019-9"/></svg> Rendering…`;
+    setStatus('busy', 'Rendering fraktal…');
+  }
+
+  function hideLoading() {
+    loadingOverlay.classList.remove('active');
+    isLoading = false;
+    btnGenerate.disabled = false;
+    btnGenerate.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg> Generate`;
+  }
+
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorCard.classList.add('show');
+    hideLoading();
+    setStatus('error', 'Gagal render');
+  }
+
+  /* ── BUILD URL ───────────────────────────────────────────── */
+  function buildUrl({ w, h, format } = {}) {
+    const res = w || parseInt(slRes.value);
+    const params = new URLSearchParams({
+      w:      res,
+      h:      h || res,
+      r:      slReal.value,
+      i:      slImag.value,
+      iter:   slIter.value,
+      mirror: cbMirror.checked ? '1' : '0',
+      rotate: selRotate.value,
+      palette: selPalette.value,
+      format: format || 'png',
+    });
+    return '/generate?' + params.toString();
+  }
+
+  /* ── GENERATE IMAGE ──────────────────────────────────────── */
+  async function generate(opts = {}) {
+    if (isLoading) {
+      if (abortCtrl) abortCtrl.abort();
+    }
+
+    const { lowRes = false } = opts;
+    const url = lowRes ? buildUrl({ w: 250 }) : buildUrl();
+
+    showLoading(lowRes ? 'Preview cepat…' : 'Memproses fraktal…');
+    placeholder.style.display = 'none';
+    fractalImg.style.opacity  = '0.3';
+
+    abortCtrl = new AbortController();
+    const startTime = performance.now();
+
+    try {
+      const resp = await fetch(url, { signal: abortCtrl.signal });
+
+      if (!resp.ok) {
+        const txt = await resp.text();
+        throw new Error(`Server error ${resp.status}: ${txt}`);
+      }
+
+      const blob = await resp.blob();
+      const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+
+      if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+      currentBlobUrl = URL.createObjectURL(blob);
+
+      fractalImg.src     = currentBlobUrl;
+      fractalImg.style.display  = 'block';
+      fractalImg.style.opacity  = '1';
+      btnDownloadPng.disabled = false;
+      btnDownloadJpg.disabled = false;
+
+      hideLoading();
+      errorCard.classList.remove('show');
+      setStatus('ok',
+        lowRes ? 'Preview siap (low-res)' : `Selesai — ${parseInt(slRes.value)}×${parseInt(slRes.value)}px`,
+        `${elapsed}s`
+      );
+
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      showError('Gagal terhubung ke server Go. Pastikan server berjalan di port 8081.');
+      console.error('[FractalGen]', err);
+    }
+  }
+
+  /* ── DOWNLOAD ────────────────────────────────────────────── */
+  function downloadImage(format) {
+    if (!currentBlobUrl) return;
+    const a      = document.createElement('a');
+    a.href       = currentBlobUrl;
+    const ext    = format === 'jpeg' ? 'jpg' : format;
+    a.download   = `batik-julia-r${slReal.value}-i${slImag.value}-${Math.floor(Date.now()/1000)}.${ext}`;
+    a.click();
+  }
+
+  /* ── EVENT LISTENERS ─────────────────────────────────────── */
+  btnGenerate.addEventListener('click', () => generate());
+  btnPreview.addEventListener('click',  () => generate({ lowRes: true }));
+  btnDownloadPng.addEventListener('click', () => downloadImage('png'));
+  btnDownloadJpg.addEventListener('click', () => downloadImage('jpeg'));
+
+  // Allow Enter key to generate
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.target.closest('select')) generate();
+  });
+
+  /* ── PRESETS ─────────────────────────────────────────────── */
+  PRESETS.forEach((p, idx) => {
+    const btn = document.createElement('button');
+    btn.className  = 'preset-btn';
+    btn.id         = `preset-${idx}`;
+    btn.innerHTML  = `<span class="preset-name">${p.emoji} ${p.name}</span>
+                      <span class="preset-vals">r=${p.r.toFixed(3)}, i=${p.i.toFixed(3)}</span>`;
+    btn.addEventListener('click', () => {
+      slReal.value = p.r;
+      slImag.value = p.i;
+      slIter.value = p.iter;
+      updateDisplays();
+      generate();
+    });
+    presetGrid.appendChild(btn);
+  });
+
+  /* ── AUTO GENERATE ON LOAD ───────────────────────────────── */
+  window.addEventListener('load', () => {
+    setTimeout(() => generate(), 300);
+  });
+</script>
+
+</body>
+</html>
