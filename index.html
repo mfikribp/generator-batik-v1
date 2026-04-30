@@ -664,7 +664,7 @@
         <h1>Batik Fractal Generator</h1>
       </div>
       <p class="subtitle">Pola batik digital berbasis algoritma Julia Set</p>
-      <span class="badge">✦ Kalkulus Lanjut Project • Kelompok 8</span>
+      <span class="badge">✦ Proyek Kalkulus Lanjut • Kelompok 8</span>
     </header>
 
     <!-- MAIN -->
@@ -756,14 +756,6 @@
 
           <!-- TOMBOL AKSI -->
           <div class="section-sep"></div>
-          <div class="toggle-row">
-            <span>Live Preview</span>
-            <label class="toggle-switch">
-              <input type="checkbox" id="cb-live" checked aria-label="Toggle live preview" />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-
           <div class="btn-row">
             <button class="btn btn-primary" id="btn-generate" aria-label="Generate pola batik">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -799,11 +791,10 @@
           </div>
         </div>
       </aside>
-
       <!-- RIGHT: PREVIEW PANEL -->
       <section class="preview-panel">
         <div class="panel">
-          <div class="panel-title">Hasil Fraktal</div>
+          <div class="panel-title">OUTPUT</div>
 
           <div class="canvas-wrapper" id="canvas-wrapper">
             <!-- Placeholder -->
@@ -858,14 +849,14 @@
 
     /* ── PRESETS ─────────────────────────────────────────── */
     const PRESETS = [
-      { name: 'Batik Kawung', emoji: '', r: -0.70, i: 0.27015, iter: 300 },
-      { name: 'Batik Parang', emoji: '', r: -0.835, i: -0.2321, iter: 350 },
-      { name: 'Batik Mega', emoji: '', r: 0.285, i: 0.01, iter: 280 },
-      { name: 'Batik Sidomulyo', emoji: '', r: -0.4, i: 0.6, iter: 300 },
-      { name: 'Batik Truntum', emoji: '', r: 0.0, i: 0.8, iter: 250 },
-      { name: 'Batik Ceplok', emoji: '', r: 0.37, i: 0.1, iter: 400 },
-      { name: 'Salju Fraktal', emoji: '', r: -0.12, i: -0.77, iter: 300 },
-      { name: 'Api Selar', emoji: '', r: 0.0, i: 0.65, iter: 200 },
+      { name: 'Preset 1', emoji: '', r: -0.70, i: 0.27015, iter: 300 },
+      { name: 'Preset 2', emoji: '', r: -0.835, i: -0.2321, iter: 350 },
+      { name: 'Preset 3', emoji: '', r: 0.285, i: 0.01, iter: 280 },
+      { name: 'Preset 4', emoji: '', r: -0.4, i: 0.6, iter: 300 },
+      { name: 'Preset 5', emoji: '', r: 0.0, i: 0.8, iter: 250 },
+      { name: 'Preset 6', emoji: '', r: 0.37, i: 0.1, iter: 400 },
+      { name: 'Preset 7', emoji: '', r: -0.12, i: -0.77, iter: 300 },
+      { name: 'Preset 8', emoji: '', r: 0.0, i: 0.65, iter: 200 },
     ];
 
     /* ── DOM REFS ─────────────────────────────────────────── */
