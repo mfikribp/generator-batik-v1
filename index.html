@@ -353,7 +353,7 @@
     /* Buttons */
     .btn-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 10px;
       margin-top: 6px;
     }
@@ -417,7 +417,6 @@
       background: linear-gradient(135deg, #065f46, #047857);
       color: #fff;
       box-shadow: 0 4px 20px rgba(16, 185, 129, 0.25);
-      grid-column: span 2;
     }
 
     .btn-download:hover {
@@ -772,16 +771,6 @@
               </svg>
               Generate
             </button>
-            <button class="btn btn-secondary" id="btn-preview" aria-label="Preview cepat resolusi rendah">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <circle cx="12" cy="12" r="3" />
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-              </svg>
-              Preview
-            </button>
-          </div>
-
-          <div class="btn-row">
             <button class="btn btn-download" id="btn-download-png" disabled aria-label="Unduh gambar PNG">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
@@ -1071,7 +1060,6 @@
 
     /* ── EVENT LISTENERS ─────────────────────────────────────── */
     btnGenerate.addEventListener('click', () => generate());
-    btnPreview.addEventListener('click', () => generate({ lowRes: true }));
     btnDownloadPng.addEventListener('click', () => downloadImage('png'));
     btnDownloadJpg.addEventListener('click', () => downloadImage('jpeg'));
 

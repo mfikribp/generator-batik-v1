@@ -445,8 +445,7 @@ func main() {
 	mux.Handle("/", http.FileServer(http.Dir(".")))
 
 	addr := ":8081"
-	log.Printf("🎨 Batik Fractal Generator Server berjalan di http://localhost%s", addr)
-	log.Printf("Buka http://localhost%s di browser Anda", addr)
+	log.Printf("Batik Fractal Generator Server berjalan di http://localhost%s", addr)
 
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Fatalf("Server error: %v", err)
