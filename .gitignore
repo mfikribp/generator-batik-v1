@@ -1,0 +1,17 @@
+# Binaries and executables
+batik-server.exe
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Local IDEs
+.idea/
+.vscode/
+*.suo
+*.swp
+
+# OS Files
+.DS_Store
+Thumbs.db

@@ -15,7 +15,7 @@ import (
 )
 
 // ============================================================
-// CONFIGURATION & DEFAULTS
+// CONFIGURATION DEFAULTS
 // ============================================================
 
 const (
@@ -66,17 +66,17 @@ func mapColorPalette(iter float64, maxIter int, paletteID string) color.RGBA {
 	t = math.Max(0, math.Min(1, t)) // Clamp to [0,1]
 
 	switch paletteID {
-	case "batik": // Original Batik palette
+	case "batik":
 		return colorBatik(t, iter == float64(maxIter))
-	case "warm": // Warm sunset tones
+	case "warm":
 		return colorWarm(t, iter == float64(maxIter))
-	case "cool": // Cool ocean tones
+	case "cool":
 		return colorCool(t, iter == float64(maxIter))
-	case "vibrant": // Vibrant neon
+	case "vibrant":
 		return colorVibrant(t, iter == float64(maxIter))
-	case "pastel": // Soft pastel
+	case "pastel":
 		return colorPastel(t, iter == float64(maxIter))
-	case "monochrome": // B&W gradient
+	case "monochrome":
 		return colorMonochrome(t, iter == float64(maxIter))
 	default:
 		return colorBatik(t, iter == float64(maxIter))
@@ -230,7 +230,6 @@ func generateJulia(width, height, maxIter int, c complex128, paletteID string) *
 // TRANSFORMATIONS (Batik symmetry / mirroring)
 // ============================================================
 
-// mirrorHorizontal creates a horizontally mirrored copy of the image.
 func mirrorHorizontal(src *image.RGBA) *image.RGBA {
 	bounds := src.Bounds()
 	w, h := bounds.Max.X, bounds.Max.Y
@@ -402,7 +401,6 @@ func generateHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	case "webp":
-		// Fallback ke PNG untuk WebP (Go standard tidak support WebP encoding tanpa library eksternal)
 		w.Header().Set("Content-Type", "image/png")
 		if err := png.Encode(w, img); err != nil {
 			log.Printf("[ERROR] Gagal encode PNG: %v", err)
@@ -441,8 +439,8 @@ func main() {
 	mux.HandleFunc("/generate", generateHandler)
 	mux.HandleFunc("/health", healthHandler)
 
-	// Serve static files (index.html) from current directory
-	mux.Handle("/", http.FileServer(http.Dir(".")))
+	// Serve static files (index.html) from the compiled React + Vite frontend dist directory
+	mux.Handle("/", http.FileServer(http.Dir("frontend/dist")))
 
 	addr := ":8081"
 	log.Printf("Batik Fractal Generator Server berjalan di http://localhost%s", addr)
